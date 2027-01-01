@@ -1,6 +1,6 @@
 # Schema
 
-Each game version is one database, `world-index.db`, in a folder named for the version: `2.51`, `2.5`, `2.31`. It holds both of the
+Each game version is one database, `world-database.db`, in a folder named for the version: `2.51`, `2.5`, `2.31`. It holds both of the
 version's editions: `ep1`, the world a game with Phantom Liberty loads, and `base`, the world a game without it loads, the
 names the game's own `worldStreamingDataGroup` uses. Phantom Liberty ships its own copy of most base-game sectors, and a
 copy can add, remove, move or renumber nodes, so the two worlds differ even where they share a sector path.
@@ -44,6 +44,7 @@ older type than the reader expects, with what was kept), `<edition>_world_built_
 `<edition>_world_counts` (JSON) and `<edition>_world_read_errors` (JSON: world files that could not be read; empty in a clean
 build). On 2.5, `<edition>_noderefs_corrected` and `<edition>_noderefs_left` (`node_refs` rows) and
 `<edition>_community_noderefs_corrected` and `<edition>_community_noderefs_left` (`community_periods` values).
+`node_names` and `node_aliases` count those tables' rows, and `node_names_build_commit` is the commit that wrote them.
 
 `PRAGMA user_version` is the schema version as a number, readable without a query on `meta`.
 
@@ -81,7 +82,7 @@ One row per placement. Most placements are a row of a sector's node data. An ins
 occluder holds many copies: it has one row here per copy, numbered by `instance_no`. Each node-data row of a
 destructible places its own copies, so `row_idx`, `global_id` and `variant` belong to that copy. The copies of an
 instanced mesh or occluder are all under the first row of the node or group; any further row of it has a placement
-with `position_source` `none`, so every node-data row of a sector is in the index.
+with `position_source` `none`, so every node-data row of a sector is in the database.
 
 | Column | |
 | --- | --- |
@@ -118,6 +119,21 @@ entity is this value. `gid` and `eid` values in `node_refs` use the same signed 
 A `global_id` can be on more than one row of an edition: every copy of an instanced node carries its node's, and on 2.5
 `ep1` 49 ids sit on more than one node-data row. `nodes.id` and `plants.id` number the rows of one build; another build
 of the same game can number them differently, so keep a `global_id` or a sector, row and instance, not an `id`.
+
+### `node_names`
+
+`global_id`, `path`. The full path of every node that has a `global_id`, and of every prefab the game's files call by a short
+name: `$/03_night_city/se5/loc_q104_gas_station_prefabHHXSKEQ/.../#q104_mine2`. Each step is a prefab inside the one before it.
+A `global_id` is the FNV1a64 hash of its path without the `#` marks, so the path says where in the world's layout a node
+belongs. Every sector file holds the paths of the nodes it places. The file can spell one path with and without a `#`; the
+spelling with the most is kept.
+
+### `node_aliases`
+
+`alias`, `global_id`. Quests, scenes and other nodes mostly name a node by its short name, such as `#q104_mine2`, rather than its
+path. A short name is a step of a path that starts with `#`, or a second name that follows `;` at a path's end. Each is stored
+with its `#`. One short name can stand for more than one node, so it has a row for each. Where the `global_id` is on no
+placement, the name is a prefab's: the nodes inside it have paths that start with its path.
 
 ### `node_refs`
 
@@ -199,9 +215,10 @@ nothing stands where one is listed while the plants around it with a positive sc
 ## Views
 
 `placements` is the ep1 world's `nodes` with the text joined in: `sector`, `type`, `entry_type`, `resource`, `appearance`,
-`template`, `entity_appearance`, `debug_name`, and every other column as stored. `plant_placements` is its `plants` with
+`template`, `entity_appearance`, `debug_name`, `node_path` (the path in `node_names`), and every other column as stored. `plant_placements` is its `plants` with
 `sector`, `resource` and `appearance` as text. `refs` is its `node_refs` with `sector`, `path` and `value` as text.
-`base_placements`, `base_plant_placements` and `base_refs` are the same for the base world.
+`names` is `node_aliases` with the node's `node_path`, `type`, position and `placement_id`, which are NULL for a prefab.
+`base_placements`, `base_plant_placements`, `base_refs` and `base_names` are the same for the base world.
 
 ## Example queries
 
@@ -209,6 +226,12 @@ The node behind a global id (here a fast travel terminal):
 
 ```sql
 SELECT type, template, x, y, z FROM placements WHERE global_id = -9170320247914694973;
+```
+
+Where the thing a quest calls `#q104_mine2` stands:
+
+```sql
+SELECT type, node_path, x, y, z FROM names WHERE alias = '#q104_mine2';
 ```
 
 Every node that references a record:
@@ -385,7 +408,7 @@ FROM files a JOIN files b ON b.path = a.path AND b.in_ep1 = 1
 WHERE a.in_base = 1 AND a.extension = '.mappins';
 ```
 
-## What the index does not hold
+## What the database does not hold
 
 - **Most node properties.** A placement has its transform, class, mesh or template, appearance and debug name,
   `node_refs` has the TweakDB records, resources, NodeRefs and ids a node holds, and `proxy_nodes` a proxy's hide

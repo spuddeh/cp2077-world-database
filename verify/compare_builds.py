@@ -171,8 +171,8 @@ def main():
     p.add_argument("--show", type=int, default=5)
     a = p.parse_args()
     faults = 0
-    old = sqlite3.connect(f"file:{os.path.join(a.old, 'world-index.db')}?mode=ro", uri=True)
-    new = sqlite3.connect(f"file:{os.path.join(a.new, 'world-index.db')}?mode=ro", uri=True)
+    old = sqlite3.connect(f"file:{os.path.join(a.old, 'world-database.db')}?mode=ro", uri=True)
+    new = sqlite3.connect(f"file:{os.path.join(a.new, 'world-database.db')}?mode=ro", uri=True)
     tables = [r[0] for r in old.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
               if r[0] != "strings" and "rtree" not in r[0]]
     for table in a.tables or tables:

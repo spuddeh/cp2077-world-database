@@ -1,9 +1,9 @@
-"""The differences between two world indexes, as diff-<a>-<b>.db: two game versions, or one version's two editions.
+"""The differences between two world databases, as diff-<a>-<b>.db: two game versions, or one version's two editions.
 
     python build/diff.py --old out/2.31 --new out/2.5 --out out                       # diff-2.31-ep1-2.5-ep1.db
     python build/diff.py --old out/2.5 --old-edition base --new out/2.5 --out out     # diff-2.5-base-2.5-ep1.db
 
-Each side is a folder holding a world-index.db: a version's, read for the edition named (ep1 unless --old-edition or
+Each side is a folder holding a world-database.db: a version's, read for the edition named (ep1 unless --old-edition or
 --new-edition says base), or one edition's build, read whole.
 
 Placements are matched within each sector path on (class, mesh or template). A cooked 2.5 entry counts as the
@@ -84,7 +84,7 @@ def read(folder, edition):
     """The index's game version and edition, and its sectors one at a time in path order: (path, {(class, key): [placement]})
     with each placement (node_idx, row, instance_index, instance_no, global_id, x, y, z), in row order. One sector in memory
     at a time."""
-    c = sqlite3.connect(f"file:{os.path.join(folder, 'world-index.db')}?immutable=1", uri=True)
+    c = sqlite3.connect(f"file:{os.path.join(folder, 'world-database.db')}?immutable=1", uri=True)
     meta = dict(c.execute("SELECT key, value FROM meta"))
     if "edition" in meta:   # one edition's build
         where = ""

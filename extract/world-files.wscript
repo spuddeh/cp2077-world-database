@@ -1,6 +1,6 @@
 // world-files.wscript - reads the world's files other than sectors into NDJSON for build_world.py.
 //
-// Output, under the dump directory's wscript\raw\world-index\<GAME>-<EDITION>\world\ (or OUT_DIR):
+// Output, under the dump directory's wscript\raw\world-database\<GAME>-<EDITION>\world\ (or OUT_DIR):
 //   filelist.json                    every path under base\worlds, for the file catalogue//   <world>-<kind>.ndjson            one line per element of the world's single files
 //   <kind>-<NN>.ndjson               one line per per-area file, CHUNK files per NDJSON
 //                                    (navmesh: one line per navigation sector, its tiles' off-mesh links)
@@ -22,11 +22,11 @@ const THREADS = 8;          // worker threads per batch; 0 takes half the logica
 const SLICE   = 50;         // most files per batch: each one's JSON is held until its slice is written
 const BATCH_MB = 40;        // most file bytes per batch, in MB: a batch's JSON is about 13 characters per file byte and is all
                             // held by the script engine at once, which ends the server when it runs out of room
-const OUT_DIR = null;       // null: world-index/<GAME>-<EDITION>/world/; another folder keeps an earlier extract intact
+const OUT_DIR = null;       // null: world-database/<GAME>-<EDITION>/world/; another folder keeps an earlier extract intact
 // ----------------
 
 const BS = String.fromCharCode(92);
-const OUT = OUT_DIR ? OUT_DIR.replace(/[\/\\]?$/, "/") : "world-index/" + GAME + "-" + EDITION + "/world/";
+const OUT = OUT_DIR ? OUT_DIR.replace(/[\/\\]?$/, "/") : "world-database/" + GAME + "-" + EDITION + "/world/";
 // The copy Batch reads: "base" is the first copy no mod archive serves, as vanilla() requires.
 const COPY = EDITION === "base" ? "basegame" : "base";
 const WORLDS = ["03_night_city", "04_main_menu"];

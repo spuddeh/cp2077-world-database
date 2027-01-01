@@ -1,9 +1,9 @@
-"""Add the world-file tables to world-index.db for one game version and edition, from world-files.wscript's output.
+"""Add the world-file tables to world-database.db for one game version and edition, from world-files.wscript's output.
 
     python build/build_world.py --game 2.5 --edition ep1 --game-dir "<game install>" --src <extract>/2.5-ep1/world --out out/2.5-ep1
-        [--names-from out/2.5-ep1/world-index.db]
+        [--names-from out/2.5-ep1/world-database.db]
 
-build.py writes world-index.db first. This replaces only its own tables and its world_ keys in meta, so it can run again
+build.py writes world-database.db first. This replaces only its own tables and its world_ keys in meta, so it can run again
 on its own.
 
 A TweakDBID the extract has only as <TDBID:HEX> is named from any known string whose CRC32 and length match:
@@ -213,7 +213,7 @@ def main():
     ap.add_argument("--names-from", action="append", default=[], metavar="DB",
                     help="a built database whose strings name TweakDBIDs the extract has only as <TDBID:...>")
     a = ap.parse_args()
-    path = os.path.join(a.out, "world-index.db")
+    path = os.path.join(a.out, "world-database.db")
     if not os.path.exists(path):
         raise SystemExit(f"{path} does not exist: run build.py first")
     c = sqlite3.connect(path)
@@ -408,7 +408,7 @@ def main():
     if replaced:
         c.execute("VACUUM")   # the space of the tables this build replaced
     c.close()
-    print(f"world-index.db: {os.path.getsize(path) / 1e6:,.0f} MB")
+    print(f"world-database.db: {os.path.getsize(path) / 1e6:,.0f} MB")
     print(json.dumps(counts, indent=1, sort_keys=True))
     print("files that could not be read:", json.dumps(errors)[:800])
 

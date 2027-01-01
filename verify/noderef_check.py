@@ -2,7 +2,7 @@
 
     python verify/noderef_check.py --game-dir "<game install>" --db out/2.5-ep1 [--edition base]
 
---db is the folder holding world-index.db.
+--db is the folder holding world-database.db.
 
 WolvenKit keeps a NodeRef as its hash, which stops at ';', so it can print the text of another NodeRef with the same hash.
 This finds each value whose text is not the file's.
@@ -37,7 +37,7 @@ load_oodle(a.game_dir)
 winner = game_files(a.game_dir, a.edition)
 stats = collections.Counter()
 examples = []
-c = sqlite3.connect(f"file:{os.path.join(a.db, 'world-index.db')}?immutable=1", uri=True)
+c = sqlite3.connect(f"file:{os.path.join(a.db, 'world-database.db')}?immutable=1", uri=True)
 s = dict(c.execute("SELECT id, text FROM strings"))
 by_sector = collections.defaultdict(set)
 for sid, value in c.execute("SELECT sector_id, value_id FROM node_refs WHERE kind = 'ref'"):

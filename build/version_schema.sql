@@ -1,4 +1,4 @@
--- world-index.db for one game version: both editions of its world in one database. A row is stored once when both
+-- world-database.db for one game version: both editions of its world in one database. A row is stored once when both
 -- editions hold it; in_base and in_ep1 say which edition's world it belongs to (1 = yes). ep1 is the world a game with
 -- Phantom Liberty loads, base the world a game without it loads. The views give the ep1 world under the plain names
 -- and the base world under base_ names. merge_editions.py writes it from the two edition builds and adds the world-file
@@ -39,6 +39,12 @@ CREATE TABLE node_refs (
     PRIMARY KEY (sector_id, node_idx, kind, path_id, idx, value_id)
 ) WITHOUT ROWID;
 
+-- The full path of every node, by its global_id, and of every prefab with a # name. node_names.py writes both tables.
+CREATE TABLE node_names (global_id INTEGER PRIMARY KEY, path TEXT NOT NULL);
+
+-- The short names the game's files use, each with its # mark, and the node or prefab it stands for.
+CREATE TABLE node_aliases (alias TEXT NOT NULL, global_id INTEGER NOT NULL, PRIMARY KEY (alias, global_id)) WITHOUT ROWID;
+
 -- An area outline per placement; it belongs to its node's editions.
 CREATE TABLE outlines (node_id INTEGER PRIMARY KEY, height REAL, points TEXT, local TEXT);
 
@@ -74,7 +80,7 @@ SELECT n.id, sp.text AS sector, n.node_idx, n.row_idx, n.instance_index,
        t.text AS type, et.text AS entry_type, n.global_id,
        n.x, n.y, n.z, n.yaw, n.qi, n.qj, n.qk, n.qr, n.sx, n.sy, n.sz,
        r.text AS resource, a.text AS appearance, tp.text AS template, ea.text AS entity_appearance,
-       d.text AS debug_name, n.variant, n.streaming_distance, n.instance_no, n.position_source, n.visual
+       d.text AS debug_name, n.variant, n.streaming_distance, n.instance_no, n.position_source, n.visual, nn.path AS node_path
 FROM nodes n
 JOIN sectors s ON s.id = n.sector_id
 JOIN strings sp ON sp.id = s.path_id
@@ -85,6 +91,7 @@ LEFT JOIN strings a ON a.id = n.appearance_id
 LEFT JOIN strings tp ON tp.id = n.template_id
 LEFT JOIN strings ea ON ea.id = n.entity_appearance_id
 LEFT JOIN strings d ON d.id = n.debug_id
+LEFT JOIN node_names nn ON nn.global_id = n.global_id
 WHERE n.in_ep1 = 1;
 
 CREATE VIEW base_placements AS
@@ -92,7 +99,7 @@ SELECT n.id, sp.text AS sector, n.node_idx, n.row_idx, n.instance_index,
        t.text AS type, et.text AS entry_type, n.global_id,
        n.x, n.y, n.z, n.yaw, n.qi, n.qj, n.qk, n.qr, n.sx, n.sy, n.sz,
        r.text AS resource, a.text AS appearance, tp.text AS template, ea.text AS entity_appearance,
-       d.text AS debug_name, n.variant, n.streaming_distance, n.instance_no, n.position_source, n.visual
+       d.text AS debug_name, n.variant, n.streaming_distance, n.instance_no, n.position_source, n.visual, nn.path AS node_path
 FROM nodes n
 JOIN sectors s ON s.id = n.sector_id
 JOIN strings sp ON sp.id = s.path_id
@@ -103,6 +110,7 @@ LEFT JOIN strings a ON a.id = n.appearance_id
 LEFT JOIN strings tp ON tp.id = n.template_id
 LEFT JOIN strings ea ON ea.id = n.entity_appearance_id
 LEFT JOIN strings d ON d.id = n.debug_id
+LEFT JOIN node_names nn ON nn.global_id = n.global_id
 WHERE n.in_base = 1;
 
 CREATE VIEW plant_placements AS
@@ -144,3 +152,17 @@ JOIN strings sp ON sp.id = s.path_id
 JOIN strings p ON p.id = r.path_id
 JOIN strings v ON v.id = r.value_id
 WHERE r.in_base = 1;
+
+CREATE VIEW names AS
+SELECT a.alias, a.global_id, nn.path AS node_path, t.text AS type, n.x, n.y, n.z, n.yaw, n.id AS placement_id
+FROM node_aliases a
+JOIN node_names nn ON nn.global_id = a.global_id
+LEFT JOIN nodes n ON n.global_id = a.global_id AND n.in_ep1 = 1
+LEFT JOIN strings t ON t.id = n.type_id;
+
+CREATE VIEW base_names AS
+SELECT a.alias, a.global_id, nn.path AS node_path, t.text AS type, n.x, n.y, n.z, n.yaw, n.id AS placement_id
+FROM node_aliases a
+JOIN node_names nn ON nn.global_id = a.global_id
+LEFT JOIN nodes n ON n.global_id = a.global_id AND n.in_base = 1
+LEFT JOIN strings t ON t.id = n.type_id;

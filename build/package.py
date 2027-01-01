@@ -1,8 +1,8 @@
 """Compresses the release databases for a GitHub Release, with a sha256 of each raw and compressed file.
 
-    python build/package.py [--out out] [--threads 4] [--only world-index-2.5.db.zst ...]
+    python build/package.py [--out out] [--threads 4] [--only world-database-2.5.db.zst ...]
 
-Reads each version's out/<version>/world-index.db and the patch diffs (ASSETS) and writes, into out/release/,
+Reads each version's out/<version>/world-database.db and the patch diffs (ASSETS) and writes, into out/release/,
 one .zst per file at zstd level 19, SHA256SUMS (raw and compressed) and release.json (sizes, hashes and build stamps).
 Each .zst is decompressed again and its hash compared with the raw file's before it is accepted.
 
@@ -27,10 +27,10 @@ CHUNK = 16 * 1024 ** 2
 
 # asset name -> (path under --out, kind)
 ASSETS = {
-    "world-index-2.5.db.zst": (os.path.join("2.5", "world-index.db"), "version"),
-    "world-index-2.31.db.zst": (os.path.join("2.31", "world-index.db"), "version"),
+    "world-database-2.5.db.zst": (os.path.join("2.5", "world-database.db"), "version"),
+    "world-database-2.31.db.zst": (os.path.join("2.31", "world-database.db"), "version"),
     "diff-2.31-ep1-2.5-ep1.db.zst": ("diff-2.31-ep1-2.5-ep1.db", "diff"),
-    "world-index-2.51.db.zst": (os.path.join("2.51", "world-index.db"), "version"),
+    "world-database-2.51.db.zst": (os.path.join("2.51", "world-database.db"), "version"),
     "diff-2.5-ep1-2.51-ep1.db.zst": ("diff-2.5-ep1-2.51-ep1.db", "diff"),
 }
 
@@ -49,8 +49,9 @@ def stamps(path, kind):
             keys = ["old_build", "new_build"]
     finally:
         c.close()
-    if kind == "version" and "build_commit" not in keys:
-        raise SystemExit(f"{path}: no build_commit in meta")
+    for key in ("build_commit", "node_names_build_commit") if kind == "version" else ():
+        if key not in keys:
+            raise SystemExit(f"{path}: no {key} in meta")
     found = {k: meta.get(k) or "" for k in keys}
     bad = {k: v for k, v in found.items() if not v or v.endswith("-dirty")}
     if bad:

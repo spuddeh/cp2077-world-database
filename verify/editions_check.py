@@ -1,4 +1,4 @@
-"""Reads each edition back out of a version's world-index.db and compares it with that edition's own build, row for row by
+"""Reads each edition back out of a version's world-database.db and compares it with that edition's own build, row for row by
 value: what merge_editions.py wrote must give each edition exactly.
 
     python verify/editions_check.py --version out/2.5 --base out/2.5-base --ep1 out/2.5-ep1
@@ -73,14 +73,14 @@ def compare(label, a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", required=True, help="the version's folder, holding its world-index.db")
+    ap.add_argument("--version", required=True, help="the version's folder, holding its world-database.db")
     ap.add_argument("--base", required=True)
     ap.add_argument("--ep1", required=True)
     a = ap.parse_args()
-    v = sqlite3.connect(f"file:{os.path.join(a.version, 'world-index.db')}?immutable=1", uri=True)
+    v = sqlite3.connect(f"file:{os.path.join(a.version, 'world-database.db')}?immutable=1", uri=True)
     faults = 0
     for ed, folder in (("base", a.base), ("ep1", a.ep1)):
-        e = sqlite3.connect(f"file:{os.path.join(folder, 'world-index.db')}?immutable=1", uri=True)
+        e = sqlite3.connect(f"file:{os.path.join(folder, 'world-database.db')}?immutable=1", uri=True)
         f = "in_" + ed
         print(ed)
         pairs = [("sector streaming", STREAMING, V_STREAMING), ("sector worlds", E_WORLDS, V_WORLDS), ("nodes", NODES, V_NODES),

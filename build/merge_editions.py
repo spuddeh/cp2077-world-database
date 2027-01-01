@@ -1,9 +1,9 @@
-"""Merge one game version's two edition builds into the version's world-index.db: every row of both, stored once where
+"""Merge one game version's two edition builds into the version's world-database.db: every row of both, stored once where
 both editions hold it, with in_base and in_ep1 saying which edition's world it belongs to (build/version_schema.sql).
 
     python build/merge_editions.py --base out/2.5-base --ep1 out/2.5-ep1 --out out/2.5
 
-Each edition folder holds a world-index.db from build.py, build_world.py and, on 2.5, fix_noderefs.py. Rows are compared
+Each edition folder holds a world-database.db from build.py, build_world.py and, on 2.5, fix_noderefs.py. Rows are compared
 by value: string ids as their text, sector ids as the sector's path, and a node's outline as part of the node. Both
 editions' rows are read in one sort order and walked side by side, so a row equal in both is written once with both flags.
 verify/editions_check.py reads each edition back out and compares it with its edition build.
@@ -72,12 +72,12 @@ def walk(con, sql):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", required=True, help="the base edition's folder, holding its world-index.db")
+    ap.add_argument("--base", required=True, help="the base edition's folder, holding its world-database.db")
     ap.add_argument("--ep1", required=True, help="the ep1 edition's folder")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    path = os.path.join(a.out, "world-index.db")
+    path = os.path.join(a.out, "world-database.db")
     if os.path.exists(path):
         os.remove(path)
     c = sqlite3.connect("file:" + os.path.abspath(path).replace(os.sep, "/"), uri=True)
@@ -85,7 +85,7 @@ def main():
     c.execute("PRAGMA synchronous = OFF")
     c.execute("PRAGMA temp_store = FILE")
     for ed, folder in (("base", a.base), ("ep1", a.ep1)):
-        source = os.path.abspath(os.path.join(folder, "world-index.db")).replace(os.sep, "/")
+        source = os.path.abspath(os.path.join(folder, "world-database.db")).replace(os.sep, "/")
         c.execute(f"ATTACH 'file:{source}?immutable=1' AS {ed}")
     metas = {ed: dict(c.execute(f"SELECT key, value FROM {ed}.meta")) for ed in EDITIONS}
     game = metas["ep1"]["game_version"]
@@ -209,7 +209,7 @@ def main():
     c.execute("ANALYZE")   # the statistics the query planner picks an index by
     c.execute("VACUUM")
     c.close()
-    print(f"world-index.db: {os.path.getsize(path) / 1e6:,.0f} MB, {round(time.time() - started)} s")
+    print(f"world-database.db: {os.path.getsize(path) / 1e6:,.0f} MB, {round(time.time() - started)} s")
 
 
 if __name__ == "__main__":

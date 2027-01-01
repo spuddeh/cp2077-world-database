@@ -1,6 +1,6 @@
 """Compares the world-files extract with the same files read straight from the game's .archive bytes, with no WolvenKit code.
 
-    python verify/world_check.py --game-dir "<game install>" --src <extract>/2.5-ep1/world [--edition base] [--db out/2.5-ep1/world-index.db]
+    python verify/world_check.py --game-dir "<game install>" --src <extract>/2.5-ep1/world [--edition base] [--db out/2.5-ep1/world-database.db]
 
 Reads each CR2W file's properties from their own names and types, and the custom data of loot, devices, lane polygons, lane
 connections and persistent state from their layouts, then compares every value with the extract. A NodeRef is compared by
@@ -613,7 +613,7 @@ def main():
     ap.add_argument("--game-dir", required=True)
     ap.add_argument("--src", required=True, help="the world folder of an extract, e.g. <extract>/2.5-ep1/world")
     ap.add_argument("--edition", default="ep1", choices=["ep1", "base"])
-    ap.add_argument("--db", help="the world-index.db built from this extract")
+    ap.add_argument("--db", help="the world-database.db built from this extract")
     ap.add_argument("--only", help="compare only these kinds, comma-separated (world, mappins, loot, ..., inplace, smartobjects)")
     ap.add_argument("--tamper", action="store_true")
     a = ap.parse_args()

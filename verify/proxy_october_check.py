@@ -2,7 +2,7 @@
 made from a WolvenKit JSON dump of every 2.31 sector, one entry per proxy with hide, fhide, under, visibleInGame
 and hostOnly.
 
-    python verify/proxy_october_check.py --db out/2.31/world-index.db --placements <placements.json>
+    python verify/proxy_october_check.py --db out/2.31/world-database.db --placements <placements.json>
 
 Each bench placement is keyed by sector, node index and row; a sector name ending " (ep1)" is the copy under
 default\\ep1\\. Distances compare as 32-bit floats. Exits 1 on any difference or any placement the index lacks.

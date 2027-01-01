@@ -1,6 +1,6 @@
-"""List the TweakDBIDs a world-index.db references that its game's TweakDB has no record for, with every place each is used.
+"""List the TweakDBIDs a world-database.db references that its game's TweakDB has no record for, with every place each is used.
 
-    python verify/dangling_tweakdbids.py --db out/2.5-ep1/world-index.db --tweakdb "<game>/r6/cache/tweakdb_ep1.bin" --out <file>.csv
+    python verify/dangling_tweakdbids.py --db out/2.5-ep1/world-database.db --tweakdb "<game>/r6/cache/tweakdb_ep1.bin" --out <file>.csv
 
 The TweakDB file is read directly: its record table holds every record id, named or not. A reference is dangling when
 its id is in no row of that table. Uses read: loot records, community characters, and every TweakDBID held in persistent
@@ -57,7 +57,7 @@ def tdbid_values(v, key=""):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", required=True, help="a built world-index.db")
+    ap.add_argument("--db", required=True, help="a built world-database.db")
     ap.add_argument("--tweakdb", required=True, help="the TweakDB file that edition loads: tweakdb_ep1.bin or tweakdb.bin")
     ap.add_argument("--out", required=True, help="the CSV to write")
     a = ap.parse_args()

@@ -1,4 +1,4 @@
--- world-index.db: one database per game version and edition. Every value is stored as the game has it, in metres and
+-- world-database.db: one database per game version and edition. Every value is stored as the game has it, in metres and
 -- degrees. Columns ending in _id point into strings; the placements, plant_placements and refs views join the text
 -- in. build_world.py adds the world-file tables to the same database. SCHEMA.md describes each table with example
 -- queries.

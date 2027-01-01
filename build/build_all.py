@@ -1,10 +1,10 @@
-"""Every database from the extracts, in order: each version's two edition builds, its world-index.db, then the patch diff.
+"""Every database from the extracts, in order: each version's two edition builds, its world-database.db, the node names, then the patch diff.
 
-    python build/build_all.py --extract <dump>/wscript/raw/world-index --game-dir 2.31="<2.31 install>" --game-dir 2.5="<2.5 install>"
+    python build/build_all.py --extract <dump>/wscript/raw/world-database --game-dir 2.31="<2.31 install>" --game-dir 2.5="<2.5 install>"
         [--out out] [--versions 2.31 2.5] [--check] [--keep-editions]
 
-<extract> holds one folder per edition from extract/world-index.wscript and extract/world-files.wscript: 2.31-ep1, 2.31-base,
-2.5-ep1, 2.5-base. Each version needs its own game install, because build_world.py and fix_noderefs.py read that version's
+<extract> holds one folder per edition from extract/world-database.wscript and extract/world-files.wscript: 2.31-ep1, 2.31-base,
+2.5-ep1, 2.5-base. Each version needs its own game install, because build_world.py, fix_noderefs.py and node_names.py read that version's
 archives. 2.31 is built before 2.5, whose build names its appearance hashes from the 2.31 database's strings. --check
 reads each edition back out of the version's database (verify/editions_check.py). The edition builds in out/<version>-<edition>
 are deleted once their version's database is written, unless --keep-editions. Each step's output goes straight to the
@@ -50,9 +50,9 @@ def main():
     built = []
     for version in versions:
         # The newest older version's database names appearance hashes, whether built in this run or before it.
-        older = sorted((v for v in os.listdir(out) if os.path.exists(os.path.join(out, v, "world-index.db")) and "-" not in v
+        older = sorted((v for v in os.listdir(out) if os.path.exists(os.path.join(out, v, "world-database.db")) and "-" not in v
                         and Decimal(v) < Decimal(version)), key=Decimal) if os.path.isdir(out) else []
-        names = ["--names-from", os.path.join(out, older[-1], "world-index.db")] if older else []
+        names = ["--names-from", os.path.join(out, older[-1], "world-database.db")] if older else []
         for edition in ("ep1", "base"):
             folder = os.path.join(out, f"{version}-{edition}")
             src = os.path.join(a.extract, f"{version}-{edition}")
@@ -64,6 +64,7 @@ def main():
                 run("build/fix_noderefs.py", "--game-dir", game_dirs[version], "--db", folder, "--edition", edition)
         editions = [os.path.join(out, f"{version}-{e}") for e in ("base", "ep1")]
         run("build/merge_editions.py", "--base", editions[0], "--ep1", editions[1], "--out", os.path.join(out, version))
+        run("build/node_names.py", "--game-dir", game_dirs[version], "--db", os.path.join(out, version))
         if a.check:
             run("verify/editions_check.py", "--version", os.path.join(out, version), "--base", editions[0], "--ep1", editions[1])
         if not a.keep_editions:

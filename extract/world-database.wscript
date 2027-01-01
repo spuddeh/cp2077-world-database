@@ -1,17 +1,17 @@
-// world-index.wscript - reads every streaming sector of the loaded game into NDJSON for build.py.
+// world-database.wscript - reads every streaming sector of the loaded game into NDJSON for build.py.
 //
 // The sector list comes from the game's three streaming blocks (Night City, Phantom Liberty, the main menu world),
 // plus every sector in the game archives that no block lists: the game never streams those, and each descriptor
-// says which block lists it (block null for none). Interior sectors with LOD suffixes other than _0 are included. Each sector goes through wkit.WorldIndexSector (a host function
+// says which block lists it (block null for none). Interior sectors with LOD suffixes other than _0 are included. Each sector goes through wkit.WorldDatabaseSector (a host function
 // WolvenKit does not ship), which reads 2.31 and 2.5 sectors into the same shape. Each part file's sectors are read
 // together through wkit.Batch on THREADS worker threads. Output, under the dump directory's
-// wscript\raw\world-index\<GAME>-<EDITION>\ (or OUT_DIR):
+// wscript\raw\world-database\<GAME>-<EDITION>\ (or OUT_DIR):
 //   sectors.json        every descriptor: path, block, category, level, streaming box, variants, quest prefab
 //   part-<NN>.ndjson     one line per sector, CHUNK sectors per file
 //   errors-<NN>.json     the sectors of part-<NN> that could not be read, with the reason
 //   part-extra-<NN>.ndjson, errors-extra-<NN>.json   the same, for an ONLY = "extra" run
 //   foliage-<NN>.ndjson, errors-foliage-<NN>.json      an ONLY = "foliage" run: each sector's foliage plants
-//                        (wkit.WorldIndexFoliage), one line per sector that has any, for build.py's plants table
+//                        (wkit.WorldDatabaseFoliage), one line per sector that has any, for build.py's plants table
 // A run writes the part files FROM to TO. Each file is written as soon as its sectors are read, so a run cut
 // short keeps every file it finished; run the rest by setting FROM. A whole game is 53 files: 2.5 reads all of them
 // in about 5 minutes at THREADS = 8. A 2.31 sector goes through the 2.31 helper, whose rebuild into WolvenKit 10
@@ -30,7 +30,7 @@ const ONLY  = null;         // "extra": the main menu and unlisted sectors, into
                             // "foliage": every sector's foliage plants, into foliage-<NN>.ndjson
 const CHUNK = 500;          // sectors per NDJSON file
 const THREADS = 8;          // worker threads per part file; 0 takes half the logical processors
-const OUT_DIR = null;       // null: world-index/<GAME>-<EDITION>/; another folder keeps an earlier extract intact
+const OUT_DIR = null;       // null: world-database/<GAME>-<EDITION>/; another folder keeps an earlier extract intact
 // ----------------
 
 const BS = String.fromCharCode(92);
@@ -40,7 +40,7 @@ const BLOCKS = [
     { name: "ep1", path: PRE + "ep1" + BS + "blocks" + BS + "all.streamingblock" },
     { name: "main_menu", path: ["base", "worlds", "04_main_menu", "_compiled", "default", "blocks", "all.streamingblock"].join(BS) }
 ];
-const OUT = OUT_DIR ? OUT_DIR.replace(/[\/\\]?$/, "/") : "world-index/" + GAME + "-" + EDITION + "/";
+const OUT = OUT_DIR ? OUT_DIR.replace(/[\/\\]?$/, "/") : "world-database/" + GAME + "-" + EDITION + "/";
 const COPY = EDITION === "base" ? "basegame" : null;
 
 function fileOf(p) { return EDITION === "base" ? wkit.BaseGameFile(p) : wkit.GetFileFromArchive(p, OpenAs.GameFile); }
@@ -111,7 +111,7 @@ let lines = [], chunk = ONLY === "extra" ? 0 : FROM, rows = 0;
 const prefix = ONLY === "extra" ? "part-extra-" : ONLY === "foliage" ? "foliage-" : "part-";
 const errPrefix = ONLY === "extra" ? "errors-extra-" : ONLY === "foliage" ? "errors-foliage-" : "errors-";
 const started = Date.now();
-const read = ONLY === "foliage" ? "WorldIndexFoliage" : "WorldIndexSector";
+const read = ONLY === "foliage" ? "WorldDatabaseFoliage" : "WorldDatabaseSector";
 for (let s = first; s < last; s += CHUNK) {
     const paths = todo.slice(s, Math.min(last, s + CHUNK)).map(function (d) { return d.path; });
     const texts = wkit.Batch(read, paths, THREADS, COPY);

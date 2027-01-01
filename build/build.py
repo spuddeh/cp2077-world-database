@@ -1,7 +1,7 @@
-"""Build world-index.db for one game version and edition from the extract's NDJSON: sectors, placements, node
+"""Build world-database.db for one game version and edition from the extract's NDJSON: sectors, placements, node
 references, outlines, plants and collision actors (build/schema.sql).
 
-    python build/build.py --game 2.5 --src <dump>/wscript/raw/world-index/2.5-ep1 --out out/2.5-ep1
+    python build/build.py --game 2.5 --src <dump>/wscript/raw/world-database/2.5-ep1 --out out/2.5-ep1
 
 It writes a new database, so build_world.py, which adds the world-file tables to it, runs after it. A placement is
 visual (nodes.visual = 1) when its node type is visual or physical data: meshes, decals, lights, foliage, water,
@@ -18,7 +18,7 @@ import sqlite3
 
 from stamp import git_commit
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 BACKSLASH = chr(92)
 ARRAY_INDEX = re.compile(r"\[(\d+)\]")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -119,7 +119,7 @@ def main():
                     help="ep1: the copy a game with Phantom Liberty loads; base: the copy a game without it loads")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    out_path = os.path.join(a.out, "world-index.db")
+    out_path = os.path.join(a.out, "world-database.db")
     db = Db(out_path)
 
     with open(os.path.join(a.src, "sectors.json"), encoding="utf-8") as f:
@@ -282,7 +282,7 @@ def main():
     c.commit()
     c.execute("VACUUM")
     c.close()
-    print(f"world-index.db: {db.next_id - 1:,} placements, {db.next_plant - 1:,} plants, {db.actor_count:,} collision actors, "
+    print(f"world-database.db: {db.next_id - 1:,} placements, {db.next_plant - 1:,} plants, {db.actor_count:,} collision actors, "
           f"{os.path.getsize(out_path) / 1e6:,.0f} MB")
     missing = sorted(set(descriptors) - read)
     print(f"sectors read {len(read):,} of {len(descriptors):,}; not read: {missing[:10]}")
